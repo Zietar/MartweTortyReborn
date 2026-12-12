@@ -1,14 +1,15 @@
-using UnityEngine;
-using TMPro;
 using System.Collections;
+using UnityEngine;
 using UnityEngine.UI;
+using TMPro;
 
-public enum BattleState {START, PLAYERTURN, ENEMYTURN, WON, LOST}
+
+public enum BattleState { EXPLORATION, START, PLAYERTURN, ENEMYTURN, WON, LOST}
 
 public class BattleSystem : MonoBehaviour
 {
-    public GameObject playerPrefab;
-    public GameObject enemyPrefab;
+    [HideInInspector] public GameObject playerObject;
+    [HideInInspector] public GameObject enemyObject;
 
     public Transform playerBattleStation;
     public Transform enemyBattleStation;
@@ -23,18 +24,45 @@ public class BattleSystem : MonoBehaviour
 
     public BattleState state;
 
-    private void Start()
+    private bool battleStarted;
+
+    [SerializeField] private Camera explorationCamera;
+    [SerializeField] private Camera battleCamera;
+
+    [SerializeField] private GameObject battleCanvas;
+
+    private Vector3 playerPreviousPosition;
+    private Quaternion playerPreviousRotation;
+
+    public void StartBattle(GameObject player, GameObject enemy)
     {
+        if (battleStarted) return;
+        battleStarted = true;
+
+        playerObject = player;
+        enemyObject = enemy;
+
+        playerPreviousPosition = player.transform.position;
+        playerPreviousRotation = player.transform.rotation;
+
+        battleCanvas.SetActive(true);
+
+        battleCamera.enabled = true;
+        explorationCamera.enabled = false;
+
         state = BattleState.START;
         StartCoroutine(SetupBattle());
     }
     IEnumerator SetupBattle()
     {
-        GameObject playerGO = Instantiate(playerPrefab, playerBattleStation);
-        playerUnit = playerGO.GetComponent<Unit>();
-        
-        GameObject enemyGO = Instantiate(enemyPrefab, enemyBattleStation);
-        enemyUnit = enemyGO.GetComponent<Unit>();
+        playerObject.transform.position = playerBattleStation.position;
+        playerObject.transform.rotation = playerBattleStation.rotation;
+
+        enemyObject.transform.position = enemyBattleStation.position;
+        enemyObject.transform.rotation = enemyBattleStation.rotation;
+
+        playerUnit = playerObject.GetComponent<Unit>();
+        enemyUnit = enemyObject.GetComponent<Unit>();
 
         dialogueText.text = "A wild " + enemyUnit.unitName + " approaches...";
 
@@ -115,6 +143,18 @@ public class BattleSystem : MonoBehaviour
         if (state == BattleState.WON)
         {
             dialogueText.text = "You won the battle!";
+
+            Destroy(enemyObject);
+
+            playerObject.transform.position = playerPreviousPosition;
+            playerObject.transform.rotation = playerPreviousRotation;
+
+            battleCanvas.SetActive(false);
+
+            battleCamera.enabled = false;
+            explorationCamera.enabled = true;
+
+            battleStarted = false;
         }
         else if (state == BattleState.LOST)
         {
